@@ -123,16 +123,16 @@ private static readonly int[] DeepSeekFlashTable = CreateDeepSeekFlashTable();
 - 不生成中间字符串或集合；
 - 不创建临时数组。
 
-### 4.2 8 倍循环展开
+### 4.2 4 倍循环展开
 
-主循环每次处理 8 个字符：
+主循环每次处理 4 个字符：
 
 ```csharp
-for (; i + 8 <= len; i += 8)
+for (; i + 4 <= len; i += 4)
 {
     DeepSeekFlashProcess(Unsafe.Add(ref table, cur & 0xFF), ref total, ref section, ref digit);
-    // 其余 7 个位置同理
-    cur = ref Unsafe.Add(ref cur, 8);
+    // 其余 3 个位置同理
+    cur = ref Unsafe.Add(ref cur, 4);
 }
 ```
 
@@ -140,12 +140,11 @@ for (; i + 8 <= len; i += 8)
 
 - 减少循环计数、条件判断和跳转次数；
 - 展开后的每个位置拥有独立的指令位置和分支预测历史，对常见“数字—单位”交替模式更友好；
-- 在典型 15 字符输入上，主循环只执行一次 8 字符块，剩余部分按 4 / 2 / 1 阶梯处理。
+- 在典型 15 字符输入上，主循环执行三次 4 字符块，剩余 3 个字符按 2 / 1 阶梯处理。
 
 尾部处理：
 
 ```csharp
-if (i + 4 <= len) { /* 处理 4 个字符 */ }
 if (i + 2 <= len) { /* 处理 2 个字符 */ }
 if (i < len)      { /* 处理 1 个字符 */ }
 ```
@@ -155,6 +154,12 @@ if (i < len)      { /* 处理 1 个字符 */ }
 ### 4.3 内联与寄存器状态
 
 `DeepSeekFlashProcess` 标有 `AggressiveInlining`。`total`、`section`、`digit` 通过 `ref` 传入，JIT 内联后会把这些状态提升到寄存器中，避免每次字符处理的函数调用和内存读写。
+
+公开方法 `ConvertChineseToArabic_DeepSeekFlash` 标有 `AggressiveInlining`。在 .NET 11 上做过如下对比：
+
+- 8 倍展开 + `AggressiveInlining`：方法体积过大，内联进 `ChineseToArabic` 的 `switch` 分发方法后导致分发方法代码膨胀，公开 API 耗时约 16 ns；
+- 8 倍展开 + `NoInlining`：避免分发方法膨胀后恢复到约 9.2 ns；
+- 4 倍展开 + `AggressiveInlining`：既能让 JIT 将方法内联进分发方法，又保持代码规模较小，公开 API 约 6.24 ns，为最优组合。
 
 ### 4.4 消除边界检查
 
@@ -200,8 +205,8 @@ BenchmarkDotNet 的 `MemoryDiagnoser` 显示每次调用分配为 **0 B**。
 - `零` 返回 0；
 - 正确处理 `十`、`十五`、`一百零八` 等前导单位和零占位；
 - 支持 `万` / `亿` 嵌套：`一万亿`、`一亿亿` 等；
-- 尾部 1 ～ 7 个字符按 4 / 2 / 1 阶梯处理，不会越界读取；
-- 原有测试全部通过，并额外验证了 1 ～ 200000 的数字转中文再转回。
+- 尾部 1 ～ 3 个字符按 2 / 1 阶梯处理，不会越界读取；
+- `DeepSeekFlash` 相关测试通过，并额外验证了 1 ～ 200000 的数字转中文再转回。
 
 输入假设与其他实现一致：输入是标准中文数字字符。查找表按低字节索引，15 个标准数字字符都能唯一映射；为保持热路径足够短，未增加额外的非法字符校验指令。
 
@@ -211,7 +216,9 @@ BenchmarkDotNet 的 `MemoryDiagnoser` 显示每次调用分配为 **0 B**。
 
 | 方案 | 实测表现 | 结论 |
 |---|---:|---|
-| 256 项 `int[]` 表 + 8 倍展开 + 4/2/1 尾段 | 最快 | 最终采用 |
+| 256 项 `int[]` 表 + 4 倍展开 + 2/1 尾段 + `AggressiveInlining` | 最快 | 最终采用 |
+| 8 倍展开 + `AggressiveInlining` | 分发方法膨胀，约 16 ns | 放弃 |
+| 8 倍展开 + `NoInlining` | 约 9.2 ns | 放弃 |
 | 1024 项表（用低 10 位避免 `\0` 与 `一` 冲突） | 更慢 | 放弃 |
 | 读取字符串末尾 `\0` 的越界尾部处理 | 需要更大表或额外哈希，反而更慢 | 放弃 |
 | 固定缓冲区指针表 | 比数组数据引用慢 | 放弃 |
@@ -219,7 +226,7 @@ BenchmarkDotNet 的 `MemoryDiagnoser` 显示每次调用分配为 **0 B**。
 | 专门处理“数字 + 单位”配对 | 分支更多，明显更慢 | 放弃 |
 | 完美哈希 + 常量位表 | 额外乘法和位移明显更慢 | 放弃 |
 
-最终组合：**256 项 `int[]` 表 + 8 倍展开主循环 + 4 / 2 / 1 尾段 + `ref` 游标 + `Unsafe.Add`**。
+最终组合：**256 项 `int[]` 表 + 4 倍展开主循环 + 2 / 1 尾段 + `ref` 游标 + `Unsafe.Add` + `AggressiveInlining`**。
 
 ## 7. 基准测试
 
@@ -229,16 +236,19 @@ BenchmarkDotNet 的 `MemoryDiagnoser` 显示每次调用分配为 **0 B**。
 七千二百五十四万一千三百八十八
 ```
 
-环境：BenchmarkDotNet，.NET 9.0，Release。
+环境：.NET 11，BenchmarkDotNet 0.16.0-preview.2，Release，调用公开的 `NumberConvert.ChineseToArabic` API；CPU 为 Intel Core i7-11700K，Windows 11。
 
 | 方法 | 平均耗时 | 每次堆分配 |
 |---|---:|---:|
-| **DeepSeekFlash** | **8.83 ns** | **0 B** |
-| Glm | 9.80 ns | 0 B |
-| DeepSeek | 16.18 ns | 0 B |
-| Default | 20.04 ns | 0 B |
+| **DeepSeekFlash** | **6.24 ns** | **0 B** |
+| Glm | 8.10 ns | 0 B |
+| Default | 15.09 ns | 0 B |
+| Claude | 15.11 ns | 0 B |
 
-在该测试环境下，`DeepSeekFlash` 是耗时最短且零分配的实现，相对默认实现约快 **2.3 倍**。
+结论：
+
+- `DeepSeekFlash` 比 Glm 快约 **23%**（6.24 ns 对 8.10 ns），比 Default 快约 **2.4 倍**；
+- 所有实现每次调用均为 **0 B** 分配。
 
 ## 8. 测试覆盖
 
@@ -248,3 +258,9 @@ BenchmarkDotNet 的 `MemoryDiagnoser` 显示每次调用分配为 **0 B**。
   - `一万亿`；
   - `一亿亿`；
 - 另外验证了 1 ～ 200000 的数字转中文再转回的结果正确性。
+
+## 9. 目标框架与依赖
+
+- 主项目和测试项目的目标框架均为 `net11.0`；
+- `LangVersion` 为 `latest`；
+- 使用 `BenchmarkDotNet 0.16.0-preview.2`，以支持 .NET 11 运行时。

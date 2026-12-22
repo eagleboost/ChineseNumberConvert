@@ -61,8 +61,8 @@ public static partial class NumberConvert
 
   /// <summary>
   /// 中文数字 → 阿拉伯数字：单遍从左到右扫描，零堆分配。
-  /// 256 项查找表按字符低字节索引，全部状态保存在寄存器中；循环 8 倍展开以摊薄控制开销，
-  /// 尾部按 4/2/1 阶梯处理；用 ref 游标遍历字符串，避免逐字符边界检查。
+  /// 256 项查找表按字符低字节索引，全部状态保存在寄存器中；循环 4 倍展开以摊薄控制开销，
+  /// 尾部按 2/1 阶梯处理；用 ref 游标遍历字符串，避免逐字符边界检查。
   /// </summary>
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
   public static long ConvertChineseToArabic_DeepSeekFlash(string chineseNumber)
@@ -80,27 +80,13 @@ public static partial class NumberConvert
     ref char cur = ref MemoryMarshal.GetReference(chineseNumber.AsSpan());
     int i = 0;
 
-    for (; i + 8 <= len; i += 8)
-    {
-      DeepSeekFlashProcess(Unsafe.Add(ref table, cur & 0xFF), ref total, ref section, ref digit);
-      DeepSeekFlashProcess(Unsafe.Add(ref table, Unsafe.Add(ref cur, 1) & 0xFF), ref total, ref section, ref digit);
-      DeepSeekFlashProcess(Unsafe.Add(ref table, Unsafe.Add(ref cur, 2) & 0xFF), ref total, ref section, ref digit);
-      DeepSeekFlashProcess(Unsafe.Add(ref table, Unsafe.Add(ref cur, 3) & 0xFF), ref total, ref section, ref digit);
-      DeepSeekFlashProcess(Unsafe.Add(ref table, Unsafe.Add(ref cur, 4) & 0xFF), ref total, ref section, ref digit);
-      DeepSeekFlashProcess(Unsafe.Add(ref table, Unsafe.Add(ref cur, 5) & 0xFF), ref total, ref section, ref digit);
-      DeepSeekFlashProcess(Unsafe.Add(ref table, Unsafe.Add(ref cur, 6) & 0xFF), ref total, ref section, ref digit);
-      DeepSeekFlashProcess(Unsafe.Add(ref table, Unsafe.Add(ref cur, 7) & 0xFF), ref total, ref section, ref digit);
-      cur = ref Unsafe.Add(ref cur, 8);
-    }
-
-    if (i + 4 <= len)
+    for (; i + 4 <= len; i += 4)
     {
       DeepSeekFlashProcess(Unsafe.Add(ref table, cur & 0xFF), ref total, ref section, ref digit);
       DeepSeekFlashProcess(Unsafe.Add(ref table, Unsafe.Add(ref cur, 1) & 0xFF), ref total, ref section, ref digit);
       DeepSeekFlashProcess(Unsafe.Add(ref table, Unsafe.Add(ref cur, 2) & 0xFF), ref total, ref section, ref digit);
       DeepSeekFlashProcess(Unsafe.Add(ref table, Unsafe.Add(ref cur, 3) & 0xFF), ref total, ref section, ref digit);
       cur = ref Unsafe.Add(ref cur, 4);
-      i += 4;
     }
 
     if (i + 2 <= len)
