@@ -29,6 +29,9 @@
     <Compile Update="NumberConvert.ChineseToArabic.DeepSeek.cs">
       <DependentUpon>NumberConvert.cs</DependentUpon>
     </Compile>
+    <Compile Update="NumberConvert.ChineseToArabic.DeepSeekFlash.cs">
+      <DependentUpon>NumberConvert.cs</DependentUpon>
+    </Compile>
     <Compile Update="NumberConvert.ChineseToArabic.GPT.cs">
       <DependentUpon>NumberConvert.cs</DependentUpon>
     </Compile>
@@ -54,6 +57,9 @@
       <DependentUpon>NumberConvert.cs</DependentUpon>
     </Compile>
     <Compile Update="NumberConvert.ChineseToArabic.Grok-v4.cs">
+      <DependentUpon>NumberConvert.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NumberConvert.ChineseToArabic.Glm.cs">
       <DependentUpon>NumberConvert.cs</DependentUpon>
     </Compile>
   </ItemGroup>

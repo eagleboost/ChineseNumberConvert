@@ -99,6 +99,19 @@ public class ChineseNumberTests
       Assert.That(ChineseToArabic(cnNumber, GrokV2), Is.EqualTo(expected));
       Assert.That(ChineseToArabic(cnNumber, GrokV3), Is.EqualTo(expected));
       Assert.That(ChineseToArabic(cnNumber, GrokV4), Is.EqualTo(expected));
+      Assert.That(ChineseToArabic(cnNumber, DeepSeekFlash), Is.EqualTo(expected));
+      Assert.That(ChineseToArabic(cnNumber, Glm), Is.EqualTo(expected));
+    });
+  }
+
+  [Test]
+  public void DeepSeekFlashEdgeCases()
+  {
+    Assert.Multiple(() =>
+    {
+      Assert.That(ChineseToArabic(string.Empty, DeepSeekFlash), Is.EqualTo(0));
+      Assert.That(ChineseToArabic("一万亿", DeepSeekFlash), Is.EqualTo(1_000_000_000_000L));
+      Assert.That(ChineseToArabic("一亿亿", DeepSeekFlash), Is.EqualTo(10_000_000_000_000_000L));
     });
   }
 }

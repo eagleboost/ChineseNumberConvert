@@ -4,4 +4,4 @@ using BenchmarkDotNet.Running;
 using ChineseNumberConvert;
 
 BenchmarkRunner.Run<Benchmark>();
-BenchmarkRunner.Run<BenchmarkSmall>();
+// BenchmarkRunner.Run<BenchmarkSmall>();

@@ -16,58 +16,70 @@ public class Benchmark
   }
 
   [Benchmark]
-  public void CN_To_Arabic_GPT()
+  public void CN_To_Arabic_DeepSeekFlash()
   {
-    NumberConvert.ChineseToArabic(ChineseNumber, Gpt);
+    NumberConvert.ChineseToArabic(ChineseNumber, DeepSeekFlash);
   }
 
-  [Benchmark]
-  public void CN_To_Arabic_DeepSeek()
-  {
-    NumberConvert.ChineseToArabic(ChineseNumber, DeepSeek);
-  }
+  // [Benchmark]
+  // public void CN_To_Arabic_GPT()
+  // {
+  //   NumberConvert.ChineseToArabic(ChineseNumber, Gpt);
+  // }
+
+  // [Benchmark]
+  // public void CN_To_Arabic_DeepSeek()
+  // {
+  //   NumberConvert.ChineseToArabic(ChineseNumber, DeepSeek);
+  // }
   
   [Benchmark]
   public void CN_To_Arabic_Claude()
   {
     NumberConvert.ChineseToArabic(ChineseNumber, Claude);
   }
-  
+
   [Benchmark]
-  public void CN_To_Arabic_GPT5_v1()
+  public void CN_To_Arabic_Glm()
   {
-    NumberConvert.ChineseToArabic(ChineseNumber, Gpt5V1);
+    NumberConvert.ChineseToArabic(ChineseNumber, Glm);
   }
   
-  [Benchmark]
-  public void CN_To_Arabic_GPT5_v2()
-  {
-    NumberConvert.ChineseToArabic(ChineseNumber, Gpt5V2);
-  }
-    
-  [Benchmark]
-  public void CN_To_Arabic_GPT5_v3()
-  {
-    NumberConvert.ChineseToArabic(ChineseNumber, Gpt5V3);
-  }
-  
-  [Benchmark]
-  public void CN_To_Arabic_Grok_v2()
-  {
-    NumberConvert.ChineseToArabic(ChineseNumber, GrokV2);
-  }
-    
-  [Benchmark]
-  public void CN_To_Arabic_Grok_v3()
-  {
-    NumberConvert.ChineseToArabic(ChineseNumber, GrokV3);
-  }
-    
-  [Benchmark]
-  public void CN_To_Arabic_Grok_v4()
-  {
-    NumberConvert.ChineseToArabic(ChineseNumber, GrokV4);
-  }
+  // [Benchmark]
+  // public void CN_To_Arabic_GPT5_v1()
+  // {
+  //   NumberConvert.ChineseToArabic(ChineseNumber, Gpt5V1);
+  // }
+  //
+  // [Benchmark]
+  // public void CN_To_Arabic_GPT5_v2()
+  // {
+  //   NumberConvert.ChineseToArabic(ChineseNumber, Gpt5V2);
+  // }
+  //
+  // [Benchmark]
+  // public void CN_To_Arabic_GPT5_v3()
+  // {
+  //   NumberConvert.ChineseToArabic(ChineseNumber, Gpt5V3);
+  // }
+  //
+  // [Benchmark]
+  // public void CN_To_Arabic_Grok_v2()
+  // {
+  //   NumberConvert.ChineseToArabic(ChineseNumber, GrokV2);
+  // }
+  //
+  // [Benchmark]
+  // public void CN_To_Arabic_Grok_v3()
+  // {
+  //   NumberConvert.ChineseToArabic(ChineseNumber, GrokV3);
+  // }
+  //
+  // [Benchmark]
+  // public void CN_To_Arabic_Grok_v4()
+  // {
+  //   NumberConvert.ChineseToArabic(ChineseNumber, GrokV4);
+  // }
   
   [Benchmark]
   public void EN_To_Arabic_V1()
