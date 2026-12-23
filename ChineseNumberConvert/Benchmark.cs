@@ -92,4 +92,10 @@ public class Benchmark
   {
     NumberConvert.EnglishToArabicStack(EnglishNumber);
   }
+
+  [Benchmark]
+  public void EN_To_Arabic_DeepSeek()
+  {
+    NumberConvert.EnglishToArabicImpl.ConvertEnglishToArabic_DeepSeek(EnglishNumber);
+  }
 }

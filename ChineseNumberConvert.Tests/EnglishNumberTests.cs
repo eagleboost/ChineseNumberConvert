@@ -43,4 +43,11 @@ public class EnglishNumberTests
   {
     Assert.That(EnglishToArabicStack(enNumber) == expected);
   }
+
+  [Test]
+  [TestCaseSource(nameof(TestCases))]
+  public void EnglishToArabicDeepSeekTest(string enNumber, int expected)
+  {
+    Assert.That(ChineseNumberConvert.NumberConvert.EnglishToArabicImpl.ConvertEnglishToArabic_DeepSeek(enNumber) == expected);
+  }
 }

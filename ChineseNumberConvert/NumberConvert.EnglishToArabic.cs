@@ -4,7 +4,7 @@ using System.Globalization;
 
 public static partial class NumberConvert
 {
-  public static class EnglishToArabicImpl
+  public static partial class EnglishToArabicImpl
   {
     public static long ConvertEnglishToArabic(string englishNumber)
     {
