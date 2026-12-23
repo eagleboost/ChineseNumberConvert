@@ -15,8 +15,7 @@ public static partial class NumberConvert
     //   其它字符    → 忽略；结束时返回 total + section + num
     //
     // ===== 性能要点 =====
-    // 1. 查找表全部放在一个非 GC 的静态结构体（fixed buffer）里：JIT 只需一条 load 取其地址，
-    //    不经过 GC 静态基、不需要 pin、没有栈槽写入，也不会产生任何每次调用的分配。
+    // 1. 查找表全部放在一块非托管内存里：地址永不移动、不经 GC、无需 pin，取基址只需一条 load。
     // 2. 字符串用 ref 游标遍历：GC 可跟踪、无需 pin（fixed 会强制产生 pinned 栈槽）。
     // 3. 两倍展开 + 借助字符串结尾的 '\0'（类别码为"未知"，会被忽略）省掉奇数长度的尾部分支。
     // 4. 类别码/数字用 long，避免 32→64 位索引的零扩展指令；"缺省数字视为一"同样查表。
@@ -36,12 +35,17 @@ public static partial class NumberConvert
       public fixed byte DigitOrOne[16];           // num → (num == 0 ? 1 : num)
     }
 
-    private static readonly GlmTables GlmTable = CreateGlmTables();
+    // 表放在非托管内存里：地址永不移动，热路径可以放心使用裸指针。
+    //（.NET 11 上 64KB 级别的静态结构体字段实际分配在 GC 堆上并会被 GC 移动，
+    //  用 Unsafe.AsPointer 取到的地址跨 GC 后会失效，所以不能把表放在静态字段里。）
+    // 故意不加 readonly：readonly 的 nint 会被 JIT 常量折叠成 64 位立即数，在循环里每次都重新物化；
+    // 普通静态字段则会被提升到寄存器，只读一次。该字段只在类型初始化时写入一次。
+    private static nint GlmTablesPtr = CreateGlmTables();
 
-    private static unsafe GlmTables CreateGlmTables()
+    private static unsafe nint CreateGlmTables()
     {
-      var t = default(GlmTables);
-      byte* kind = t.Kind;
+      var t = (GlmTables*)NativeMemory.AllocZeroed((nuint)sizeof(GlmTables));
+      byte* kind = t->Kind;
       new Span<byte>(kind, GlmKindCount).Fill(GlmUnknown);
       kind['零'] = 0;
       kind['一'] = 1;
@@ -59,21 +63,20 @@ public static partial class NumberConvert
       kind['万'] = GlmWan;
       kind['亿'] = 15;
 
-      long* unit = t.Unit;
+      long* unit = t->Unit;
       unit[11] = 10;
       unit[12] = 100;
       unit[13] = 1000;
       unit[14] = 10_000;
       unit[15] = 100_000_000;
 
-      byte* digitOrOne = t.DigitOrOne;
+      byte* digitOrOne = t->DigitOrOne;
       digitOrOne[0] = 1;
       for (int i = 1; i < 10; i++) digitOrOne[i] = (byte)i;
-      return t;
+      return (nint)t;
     }
 
-    // 指向非 GC 静态数据，永远不会移动，无需 pin。
-    private static unsafe byte* GlmKindPtr => (byte*)Unsafe.AsPointer(ref Unsafe.AsRef(in GlmTable));
+    private static unsafe byte* GlmKindPtr => (byte*)GlmTablesPtr;
 
     /// <summary>
     /// 中文数字 → 阿拉伯数字（GLM 实现）：单次从左到右扫描，全部状态在寄存器中，零堆分配。
