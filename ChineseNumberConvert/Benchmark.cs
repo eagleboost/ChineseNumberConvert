@@ -98,4 +98,10 @@ public class Benchmark
   {
     NumberConvert.EnglishToArabicImpl.ConvertEnglishToArabic_DeepSeek(EnglishNumber);
   }
+
+  [Benchmark]
+  public void EN_To_Arabic_Glm()
+  {
+    NumberConvert.EnglishToArabicImpl.ConvertEnglishToArabic_Glm(EnglishNumber);
+  }
 }

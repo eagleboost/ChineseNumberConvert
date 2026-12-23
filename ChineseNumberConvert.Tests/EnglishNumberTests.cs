@@ -50,4 +50,11 @@ public class EnglishNumberTests
   {
     Assert.That(ChineseNumberConvert.NumberConvert.EnglishToArabicImpl.ConvertEnglishToArabic_DeepSeek(enNumber) == expected);
   }
+
+  [Test]
+  [TestCaseSource(nameof(TestCases))]
+  public void EnglishToArabicGlmTest(string enNumber, int expected)
+  {
+    Assert.That(ChineseNumberConvert.NumberConvert.EnglishToArabicImpl.ConvertEnglishToArabic_Glm(enNumber) == expected);
+  }
 }

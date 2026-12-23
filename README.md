@@ -2,4 +2,5 @@
 
 - [DeepSeekFlash 实现技术说明](docs/DeepSeekFlash.md)
 - [EN_To_Arabic_DeepSeek 优化思路](docs/EnglishDeepSeek.md)
+- [EN_To_Arabic_Glm 优化思路](docs/EnglishGlm.md)
 - 目标框架：`.NET 11`
